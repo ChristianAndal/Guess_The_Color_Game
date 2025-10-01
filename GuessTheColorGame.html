@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Guess the Color — RGB Challenge</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#121838;
+    --panel-2:#1c245a;
+    --text:#eef2ff;
+    --muted:#b4b8d8;
+    --accent:#6ee7ff;
+    --good:#3be278;
+    --bad:#ff6b6b;
+    --warn:#ffd166;
+    --btn:#2b3580;
+    --btn-hover:#36429a;
+    --shadow:0 10px 24px rgba(0,0,0,.35);
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;
+    background: radial-gradient(1000px 700px at 10% -10%, #20306a 0%, transparent 60%),
+                radial-gradient(800px 600px at 110% 0%, #18245a 0%, transparent 60%),
+                var(--bg);
+    color:var(--text);
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .card{
+    width:min(980px,100%);
+    background:linear-gradient(180deg,var(--panel) 0%, var(--panel-2) 100%);
+    border:1px solid rgba(255,255,255,.06);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:20px;
+  }
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:8px 6px 16px;
+    border-bottom:1px solid rgba(255,255,255,.08);
+    margin-bottom:12px;
+  }
+  .brand{display:flex; align-items:center; gap:12px}
+  .brand .logo{
+    width:42px; height:42px; border-radius:12px;
+    background:conic-gradient(from 0deg, #ff6b6b, #ffd166, #3be278, #6ee7ff, #b388ff, #ff6b6b);
+    box-shadow:0 0 24px rgba(110,231,255,.35), inset 0 0 12px rgba(255,255,255,.15);
+  }
+  h1{font-size:20px; margin:0; letter-spacing:.4px}
+  .muted{color:var(--muted); font-size:12px}
+
+  .controls{
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end;
+  }
+  .btn{
+    background:var(--btn); color:var(--text); border:none; border-radius:12px;
+    padding:10px 14px; cursor:pointer; font-weight:600; letter-spacing:.3px;
+    transition:transform .08s ease, background .15s ease, box-shadow .15s ease;
+    box-shadow:0 4px 10px rgba(0,0,0,.25);
+  }
+  .btn:hover{background:var(--btn-hover)}
+  .btn:active{transform:translateY(1px)}
+  .btn.secondary{background:transparent; border:1px solid rgba(255,255,255,.18)}
+  .btn.good{background:var(--good); color:#06110c}
+  .btn.bad{background:var(--bad)}
+  .btn.warn{background:var(--warn); color:#332200}
+  .switch{
+    display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted);
+    padding:6px 10px; border:1px solid rgba(255,255,255,.14); border-radius:12px;
+  }
+  .switch input{accent-color:var(--accent); width:18px; height:18px}
+
+  .top{
+    display:grid; gap:12px; grid-template-columns: 1.4fr .9fr;
+  }
+  @media (max-width: 880px){ .top{grid-template-columns:1fr} }
+
+  .display{
+    background:rgba(0,0,0,.18); border:1px solid rgba(255,255,255,.08);
+    border-radius:16px; padding:16px;
+  }
+  .target{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    flex-wrap:wrap; border-bottom:1px dashed rgba(255,255,255,.12); padding-bottom:12px; margin-bottom:12px;
+  }
+  .swatch{
+    width:64px; height:64px; border-radius:14px; border:1px solid rgba(255,255,255,.25);
+    box-shadow:inset 0 0 18px rgba(0,0,0,.35), 0 8px 22px rgba(0,0,0,.35);
+  }
+  .rgb{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:22px; font-weight:800; letter-spacing:.6px;
+    text-shadow:0 2px 10px rgba(0,0,0,.25);
+  }
+  .status{
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+  }
+  .pill{
+    font-size:12px; color:var(--text); background:rgba(0,0,0,.25);
+    border:1px solid rgba(255,255,255,.1); border-radius:999px; padding:6px 10px;
+  }
+  .pill.good{background:rgba(59,226,120,.15); border-color:rgba(59,226,120,.4); color:#bff7d4}
+  .pill.bad{background:rgba(255,107,107,.12); border-color:rgba(255,107,107,.35); color:#ffd1d1}
+  .pill.warn{background:rgba(255,209,102,.12); border-color:rgba(255,209,102,.35); color:#ffeab2}
+
+  .board{
+    margin-top:8px;
+    display:grid; gap:12px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .tile{
+    border-radius:16px; width:100%; aspect-ratio:1/1;
+    border:2px solid rgba(255,255,255,.25);
+    cursor:pointer; position:relative; overflow:hidden;
+    box-shadow:0 12px 30px rgba(0,0,0,.35), inset 0 0 40px rgba(0,0,0,.12);
+    transition:transform .08s ease, filter .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .tile:hover{transform:translateY(-2px)}
+  .tile:active{transform:translateY(0)}
+  .tile .label{
+    position:absolute; bottom:6px; left:6px;
+    background:rgba(0,0,0,.35);
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:10px; padding:4px 8px; font-size:11px; color:#e8ecff;
+  }
+  .tile.correct{outline:3px solid var(--good); box-shadow:0 0 0 6px rgba(59,226,120,.22)}
+  .tile.wrong{outline:3px solid var(--bad); box-shadow:0 0 0 6px rgba(255,107,107,.18)}
+  .tile.disabled{filter:grayscale(.5) brightness(.7); pointer-events:none}
+
+  .side{
+    background:rgba(0,0,0,.18); border:1px solid rgba(255,255,255,.08);
+    border-radius:16px; padding:16px; display:grid; gap:12px; height:fit-content;
+  }
+  .rows{display:grid; gap:8px}
+  .row{display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .row .val{font-weight:800}
+  .selects{display:flex; gap:8px; flex-wrap:wrap}
+
+  .footer{
+    margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,.08);
+    display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;
+  }
+  .kbd{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    border:1px solid rgba(255,255,255,.25); border-bottom-width:3px;
+    padding:2px 6px; border-radius:6px; font-size:12px; background:rgba(0,0,0,.2)
+  }
+
+  /* Modals */
+  dialog{border:none; border-radius:18px; background:linear-gradient(180deg,#0e1430, #172054); color:var(--text); width:min(520px, 92%); box-shadow:var(--shadow)}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  .modal-body{padding:16px 18px}
+  .modal-actions{display:flex; justify-content:flex-end; gap:8px; padding:0 18px 16px}
+
+  /* Form bits */
+  select, .seg{
+    background:rgba(0,0,0,.25); color:var(--text); border:1px solid rgba(255,255,255,.16);
+    border-radius:10px; padding:8px 10px; outline:none; font-weight:600;
+  }
+  .seg{display:inline-flex; gap:6px}
+  .seg .btn{padding:8px 12px}
+
+  /* Responsive grid for tiles based on difficulty */
+  .board.cols-3{grid-template-columns:repeat(3,1fr)}
+  .board.cols-6{grid-template-columns:repeat(3,1fr)}
+  .board.cols-9{grid-template-columns:repeat(3,1fr)}
+  @media (min-width:700px){
+    .board.cols-6{grid-template-columns:repeat(3,1fr)}
+    .board.cols-9{grid-template-columns:repeat(3,1fr)}
+  }
+  @media (min-width:980px){
+    .board.cols-9{grid-template-columns:repeat(3,1fr)}
+  }
+
+  /* Tiny toast */
+  .toast{
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:24px; background:rgba(0,0,0,.55);
+    color:var(--text); border:1px solid rgba(255,255,255,.18);
+    padding:10px 14px; border-radius:12px; font-size:13px; box-shadow:var(--shadow);
+    opacity:0; pointer-events:none; transition:opacity .2s ease, bottom .2s ease;
+  }
+  .toast.show{opacity:1; bottom:34px}
+</style>
+</head>
+<body>
+  <div class="card" role="application" aria-label="Guess the Color Game">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Guess the Color</h1>
+          <div class="muted">Match the displayed <strong>RGB</strong> to the correct tile.</div>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="switch" title="Show labels on tiles for colorblind assist">
+          <input id="assist" type="checkbox">
+          Colorblind Assist
+        </label>
+        <label class="switch" title="Toggle sound effects">
+          <input id="sfx" type="checkbox" checked>
+          Sound
+        </label>
+        <button class="btn secondary" id="howtoBtn">How to Play</button>
+      </div>
+    </header>
+
+    <section class="top">
+      <div class="display">
+        <div class="target">
+          <div style="display:flex; align-items:center; gap:12px">
+            <div class="swatch" id="targetSwatch" aria-hidden="true"></div>
+            <div>
+              <div class="muted" style="font-size:12px">Target RGB</div>
+              <div class="rgb" id="targetText">rgb(?, ?, ?)</div>
+            </div>
+          </div>
+          <div class="status">
+            <span class="pill" id="modePill">Practice</span>
+            <span class="pill warn" id="timerPill" hidden>⏱ 60</span>
+            <span class="pill good" id="streakPill" hidden>🔥 x1</span>
+          </div>
+        </div>
+
+        <div id="board" class="board cols-6" role="listbox" aria-label="Color choices"></div>
+      </div>
+
+      <aside class="side">
+        <div class="rows">
+          <div class="row"><span>Score</span><span class="val" id="score">0</span></div>
+          <div class="row" id="livesRow" hidden><span>Lives</span><span class="val" id="lives">3</span></div>
+          <div class="row"><span>High Score (Arcade)</span><span class="val" id="hiArcade">0</span></div>
+          <div class="row"><span>High Score (Practice)</span><span class="val" id="hiPractice">0</span></div>
+        </div>
+
+        <div class="rows">
+          <div class="muted">Difficulty</div>
+          <div class="selects">
+            <select id="difficulty" aria-label="Difficulty">
+              <option value="easy">Easy (3)</option>
+              <option value="medium" selected>Medium (6)</option>
+              <option value="hard">Hard (9)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rows">
+          <div class="muted">Mode</div>
+          <div class="seg" role="tablist" aria-label="Mode">
+            <button class="btn" id="practiceBtn" aria-selected="true">Practice</button>
+            <button class="btn warn" id="arcadeBtn">Arcade 60s</button>
+          </div>
+        </div>
+
+        <div class="rows">
+          <button class="btn good" id="startBtn">Start / Next Round</button>
+          <button class="btn secondary" id="resetBtn">Reset Game</button>
+        </div>
+
+        <div class="rows">
+          <div class="muted">Tips</div>
+          <div class="muted" style="font-size:12px">Use keys <span class="kbd">1–9</span> to pick tiles fast.</div>
+        </div>
+      </aside>
+    </section>
+
+    <div class="footer">
+      <div class="muted">Made with vanilla HTML/CSS/JS — no libraries.</div>
+      <div class="muted">© Your Game</div>
+    </div>
+  </div>
+
+  <!-- How To Modal -->
+  <dialog id="howto">
+    <div class="modal-body">
+      <h3 style="margin:0 0 6px">How to Play</h3>
+      <p class="muted">A target <strong>RGB</strong> value appears above the board. Click the color tile that matches it. Change <em>Difficulty</em> and <em>Mode</em> anytime before starting.</p>
+      <ul>
+        <li><strong>Practice:</strong> No timer. You have <em>3 lives</em>. +10 for correct, −1 life for wrong. Streak increases your bonus (+2 per streak level).</li>
+        <li><strong>Arcade:</strong> 60 seconds. +10 for correct, −5 for wrong. Streak bonus applies.</li>
+        <li><strong>Keyboard:</strong> Press keys <span class="kbd">1</span> to <span class="kbd">9</span> to choose the matching tile index.</li>
+        <li><strong>Colorblind Assist:</strong> Shows RGB labels on each tile for reference.</li>
+      </ul>
+    </div>
+    <div class="modal-actions">
+      <button class="btn good" id="closeHowto">Let’s Play</button>
+    </div>
+  </dialog>
+
+  <!-- Game Over Modal -->
+  <dialog id="gameover">
+    <div class="modal-body">
+      <h3 style="margin:0 0 6px">Game Over</h3>
+      <p id="finalText" class="muted">Score: 0</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" id="again">Play Again</button>
+      <button class="btn good" id="goClose">Close</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  // ---------- Utility ----------
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+  const playBeep = (freq=600, dur=120, type='sine', vol=0.1) => {
+    if (!sfxOn) return;
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, ctx.currentTime);
+    g.gain.value = vol;
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    setTimeout(()=>{ o.stop(); ctx.close(); }, dur);
+  };
+
+  const toast = (msg) => {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(()=> t.classList.remove('show'), 1200);
+  };
+
+  // ---------- State ----------
+  let mode = 'practice';           // 'practice' | 'arcade'
+  let difficulty = 'medium';       // easy | medium | hard
+  let tilesCount = 6;
+  let targetRGB = [0,0,0];
+  let options = [];
+  let correctIndex = 0;
+
+  let score = 0;
+  let lives = 3;
+  let streak = 0;
+
+  let timer = 60;
+  let timerId = null;
+
+  let sfxOn = true;
+  let assistOn = false;
+
+  const hi = {
+    arcade: Number(localStorage.getItem('hi_arcade') || 0),
+    practice: Number(localStorage.getItem('hi_practice') || 0),
+  };
+
+  // ---------- Elements ----------
+  const board = $('#board');
+  const targetText = $('#targetText');
+  const targetSwatch = $('#targetSwatch');
+  const scoreEl = $('#score');
+  const livesEl = $('#lives');
+  const livesRow = $('#livesRow');
+  const timerPill = $('#timerPill');
+  const streakPill = $('#streakPill');
+  const modePill = $('#modePill');
+  const hiArcade = $('#hiArcade');
+  const hiPractice = $('#hiPractice');
+  const difficultySel = $('#difficulty');
+  const practiceBtn = $('#practiceBtn');
+  const arcadeBtn = $('#arcadeBtn');
+  const startBtn = $('#startBtn');
+  const resetBtn = $('#resetBtn');
+  const assistChk = $('#assist');
+  const sfxChk = $('#sfx');
+
+  const howto = $('#howto');
+  const howtoBtn = $('#howtoBtn');
+  const closeHowto = $('#closeHowto');
+
+  const over = $('#gameover');
+  const finalText = $('#finalText');
+  const again = $('#again');
+  const goClose = $('#goClose');
+
+  // ---------- Init ----------
+  const updateHi = () => {
+    hiArcade.textContent = hi.arcade;
+    hiPractice.textContent = hi.practice;
+  };
+
+  const setMode = (m) => {
+    mode = m;
+    modePill.textContent = m === 'arcade' ? 'Arcade' : 'Practice';
+    timerPill.hidden = (m !== 'arcade');
+    livesRow.hidden = (m !== 'practice');
+    practiceBtn.classList.toggle('warn', false);
+    practiceBtn.classList.toggle('good', m==='practice');
+    practiceBtn.setAttribute('aria-selected', m==='practice');
+    arcadeBtn.classList.toggle('warn', m==='arcade');
+    arcadeBtn.setAttribute('aria-selected', m==='arcade');
+  };
+
+  const setDifficulty = (d) => {
+    difficulty = d;
+    tilesCount = d === 'easy' ? 3 : d === 'hard' ? 9 : 6;
+    board.classList.remove('cols-3','cols-6','cols-9');
+    board.classList.add(`cols-${tilesCount}`);
+  };
+
+  const rgbToCss = ([r,g,b]) => `rgb(${r}, ${g}, ${b})`;
+  const makeColor = () => [rand(0,255), rand(0,255), rand(0,255)];
+  const colorsEqual = (a,b) => a[0]===b[0] && a[1]===b[1] && a[2]===b[2];
+
+  const newRound = () => {
+    // Build choices
+    options = [];
+    correctIndex = rand(0, tilesCount-1);
+    targetRGB = makeColor();
+
+    // Add some coherent palette variation: mix target with noise
+    const varied = (base, jitter=80) => base.map(c => clamp(c + rand(-jitter, jitter), 0, 255));
+
+    for (let i=0; i<tilesCount; i++){
+      if (i===correctIndex) { options.push(targetRGB.slice()); continue; }
+      let c;
+      let guard=0;
+      do {
+        c = varied(targetRGB, difficulty==='easy' ? 100 : difficulty==='medium' ? 70 : 40);
+        guard++;
+      } while (colorsEqual(c, targetRGB) && guard<5);
+      options.push(c);
+    }
+
+    // Render
+    targetText.textContent = rgbToCss(targetRGB);
+    targetSwatch.style.background = rgbToCss(targetRGB);
+
+    board.innerHTML = '';
+    options.forEach((rgb, idx)=>{
+      const btn = document.createElement('button');
+      btn.className = 'tile';
+      btn.style.background = rgbToCss(rgb);
+      btn.setAttribute('role','option');
+      btn.setAttribute('aria-label', `Choice ${idx+1}`);
+      btn.dataset.index = idx;
+
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+      label.hidden = !assistOn;
+      btn.appendChild(label);
+
+      btn.addEventListener('click', () => pick(idx));
+      board.appendChild(btn);
+    });
+
+    // Focus first tile for keyboard users
+    const first = board.querySelector('.tile');
+    if (first) first.focus();
+
+    // Show streak
+    streakPill.hidden = (streak<=1);
+    streakPill.textContent = `🔥 x${streak||1}`;
+  };
+
+  const updateHUD = () => {
+    scoreEl.textContent = score;
+    livesEl.textContent = lives;
+    timerPill.textContent = `⏱ ${timer}`;
+  };
+
+  const startGame = () => {
+    // Reset
+    score = 0;
+    streak = 0;
+    lives = 3;
+    timer = 60;
+    clearInterval(timerId);
+
+    // Mode specifics
+    if (mode==='arcade'){
+      timerPill.hidden = false;
+      timerId = setInterval(()=>{
+        timer--;
+        updateHUD();
+        if (timer<=0){
+          endGame('Time’s up!');
+        }
+      }, 1000);
+    } else {
+      timerPill.hidden = true;
+    }
+
+    // Enable board
+    setTilesDisabled(false);
+    newRound();
+    updateHUD();
+    toast('New game!');
+  };
+
+  const endGame = (reason='Game over!') => {
+    setTilesDisabled(true);
+    clearInterval(timerId);
+
+    // Save high score
+    if (mode==='arcade'){
+      if (score > hi.arcade){ hi.arcade = score; localStorage.setItem('hi_arcade', String(score)); }
+    } else {
+      if (score > hi.practice){ hi.practice = score; localStorage.setItem('hi_practice', String(score)); }
+    }
+    updateHi();
+
+    finalText.textContent = `${reason} Your score: ${score}`;
+    over.showModal();
+  };
+
+  const setTilesDisabled = (state) => {
+    $$('.tile').forEach(t=>{
+      t.classList.toggle('disabled', state);
+      t.disabled = state;
+    });
+  };
+
+  const scoreFor = (correct) => {
+    const base = correct ? 10 : (mode==='arcade' ? -5 : 0);
+    const bonus = correct ? Math.max(0, (streak-1) * 2) : 0;
+    return base + bonus;
+  };
+
+  const pick = (idx) => {
+    const tiles = $$('.tile');
+    if (!tiles.length) return;
+
+    if (idx === correctIndex){
+      streak = Math.min(10, streak + 1);
+      score += scoreFor(true);
+      tiles[idx].classList.add('correct');
+      playBeep(720,120,'triangle',0.15);
+      toast(`Correct! +${10 + Math.max(0,(streak-1)*2)} (streak x${streak})`);
+      setTimeout(()=> newRound(), 250);
+    } else {
+      streak = 1; // reset to base streak
+      score += scoreFor(false);
+      tiles[idx].classList.add('wrong');
+      tiles[correctIndex].classList.add('correct');
+      playBeep(220,160,'sawtooth',0.12);
+
+      if (mode==='practice'){
+        lives--;
+        if (lives<=0) { updateHUD(); return endGame('No lives left.'); }
+      }
+      // Next round after brief pause
+      setTilesDisabled(true);
+      setTimeout(()=>{ setTilesDisabled(false); newRound(); }, 450);
+    }
+    updateHUD();
+  };
+
+  // ---------- Events ----------
+  // Mode buttons
+  practiceBtn.addEventListener('click', ()=> setMode('practice'));
+  arcadeBtn.addEventListener('click', ()=> setMode('arcade'));
+
+  // Difficulty
+  difficultySel.addEventListener('change', e => setDifficulty(e.target.value));
+
+  // Assist & SFX
+  assistChk.addEventListener('change', e=>{
+    assistOn = e.target.checked;
+    $$('.tile .label').forEach(l => l.hidden = !assistOn);
+  });
+  sfxChk.addEventListener('change', e=> sfxOn = e.target.checked);
+
+  // Start, Reset
+  startBtn.addEventListener('click', startGame);
+  resetBtn.addEventListener('click', ()=>{
+    clearInterval(timerId);
+    score = 0; streak = 0; lives = 3; timer = 60;
+    board.innerHTML = '';
+    updateHUD();
+    toast('Reset. Choose mode and Start!');
+  });
+
+  // Keyboard shortcuts 1–9
+  document.addEventListener('keydown', e=>{
+    const n = Number(e.key);
+    if (n >=1 && n <= 9){
+      const i = n-1;
+      const tiles = $$('.tile');
+      if (tiles[i]) pick(i);
+    }
+    if (e.key === 'Enter' && !$$('.tile').length){
+      startGame();
+    }
+  });
+
+  // Modals
+  howtoBtn.addEventListener('click', ()=> howto.showModal());
+  closeHowto.addEventListener('click', ()=> howto.close());
+  again.addEventListener('click', ()=> { over.close(); startGame(); });
+  goClose.addEventListener('click', ()=> over.close());
+
+  // ---------- Boot ----------
+  // Initial UI
+  setMode('practice');
+  setDifficulty('medium');
+  assistOn = false; sfxOn = true;
+  assistChk.checked = false; sfxChk.checked = true;
+  updateHi();
+  newRound();
+})();
+</script>
+</body>
+</html>
